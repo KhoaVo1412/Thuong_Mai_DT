@@ -1,0 +1,423 @@
+
+:root{
+    --item1-transform: translate(-100%, -5%) scale(1.5);
+    --item1-filter: blur(30px);
+    --item1-zindex: 11;
+    --item1-opacity: 0;
+
+    --item2-transform: translate(0, 0);
+    --item2-filter: blur(0);
+    --item2-zindex: 10;
+    --item2-opacity: 1;
+
+    --item3-transform: translate(50%, 10%) scale(0.8);
+    --item3-filter: blur(10px);
+    --item3-zindex: 9;
+    --item3-opacity: 1;
+
+    --item4-transform: translate(90%, 20%) scale(0.5);
+    --item4-filter: blur(30px);
+    --item4-zindex: 8;
+    --item4-opacity: 1;
+
+    --item5-transform: translate(120%, 30%) scale(0.3);
+    --item5-filter: blur(30px);
+    --item5-zindex: 7;
+    --item5-opacity: 0;
+}
+
+
+.header-bn{
+    width: 1180px;
+    max-width: 80%;
+    margin: auto;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+}
+
+.header-bn nav{
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;    
+    gap: 20px;
+}
+
+/* carosel */
+.carosel{
+    /*width: 100vw;*/
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+}
+
+.carosel .list .item-bn{
+    position: absolute;
+    inset: 0 0 0 0;
+}
+
+.carosel .list .item-bn img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.carosel .list .item-bn .content{
+    position: absolute;
+    top: 20%;
+    width: 1180px;
+    max-width: 80%;
+    left: 50%;
+    transform: translate(-50%);
+    padding-right: 30%;
+    color: #000;
+    text-shadow: 0 5px 10px #0004;
+}
+
+.carosel .list .item-bn .content .topic{
+    font-weight: bold;
+    letter-spacing: 10px;
+}
+
+.carosel .list .item-bn .content .title,
+.carosel .list .item-bn .content .animal{
+    font-weight: bold;
+    font-size: 5em;
+    line-height: 1.3em;
+}   
+.carosel .list .item-bn .content .animal{
+    color: hsl(0deg 100% 56%);
+}
+
+.carosel .list .item-bn .content .buttons{
+    display: grid;
+    grid-template-columns: repeat(2, 130px);
+    grid-template-rows: 40px;
+    gap: 5px;
+    margin-top: 20px;
+}
+
+.carosel .list .item-bn .content button{
+    border: none;
+    background-color: #eee;
+    letter-spacing: 3px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.3s ease-in-out, background-color 0.3s ease-in-out;
+}
+
+.carosel .list .item-bn .content button:hover{
+    background-color: #c7c7c7;
+    transform: scale(1.05);
+    transition: transform 0.3s ease-in-out;
+}
+
+.carosel .list .item-bn .content button:nth-child(2){
+    background-color: transparent;
+    color: #eee;
+    border: 1px solid #eee;
+    transition: transform 0.3s ease-in-out, background-color 0.3s ease-in-out;
+}
+
+.carosel .list .item-bn .content button:nth-child(2):hover {
+    background-color: #c7c7c7;
+    color: #000;
+}
+
+/* thumbnail */
+.thumbnail{
+    position: absolute;
+    bottom: 50px;
+    left: 40%;
+    width: max-content;
+    z-index: 100;
+    display: flex;
+    gap: 20px;
+}
+
+.thumbnail .item-bn{
+    width: 150px;
+    height: 220px;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.thumbnail .item-bn img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 20px;
+}
+
+.thumbnail .item-bn .content{
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    right: 10px;
+}
+
+.thumbnail .item-bn .content .title{
+    font-weight: bold;
+}
+
+/* arrow */
+.arrows{
+    position: absolute;
+    top: 80%;
+    right: 52%;
+    width: 300px;
+    max-width: 30%;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.arrows button{
+    width: 40px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: #eee4;
+    border: 2px solid #eee;
+    color: #eee;
+    font-weight: bold;
+    font-size: 18px;
+    transition: all 0.5s ease;
+    animation: outstanding 4s infinite alternate;
+    z-index: 100;
+}
+
+@keyframes outstanding {
+    to{
+        border: 2px solid #000;
+        color: #000;
+    }
+}
+
+.arrows button:hover{
+    background-color: #eee;
+    color: #000;
+    cursor: pointer;
+}
+
+.carosel .list .item-bn:nth-child(1){
+    z-index: 1;
+}
+
+.carosel .list .item-bn:nth-child(1) .topic,
+.carosel .list .item-bn:nth-child(1) .title,
+.carosel .list .item-bn:nth-child(1) .animal,
+.carosel .list .item-bn:nth-child(1) .des,
+.carosel .list .item-bn:nth-child(1) .buttons{
+    transform: translateY(50px);
+    filter: blur(20px);
+    opacity: 0;
+    animation: showContent 0.5s 0.8s linear 1 forwards;
+}
+
+@keyframes showContent {
+    to{
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+    }
+}
+
+.carosel .list .item-bn:nth-child(1) .title{
+    animation-delay: 1.2s;
+}
+
+.carosel .list .item-bn:nth-child(1) .animal {
+    animation-delay: 1.4s;
+}
+
+.carosel .list .item-bn:nth-child(1) .des {
+    animation-delay: 1.6s;
+}
+
+.carosel .list .item-bn:nth-child(1) .buttons {
+    animation-delay: 1.8s;
+}
+
+/* effect next button */
+.carosel.next .list .item-bn:nth-child(1) img{
+    width: 150px;
+    height: 220px;
+    position: absolute;
+    left: 40%;
+    bottom: 50px;
+    border-radius: 20px;
+    animation: showImage 0.5s linear 1 forwards;
+}
+
+@keyframes showImage {
+    to{
+        width: 100%;
+        height: 100%;
+        left: 0;
+        bottom: 0;
+        border-radius: 0;
+    }
+}
+
+.carosel.next .thumbnail .item-bn:nth-last-child(1) {
+    width: 0;
+    overflow: hidden;
+    animation: showThumbnail 0.5s linear 1 forwards;
+}
+
+@keyframes showThumbnail{
+    to{
+        width: 150px;
+    }
+}
+
+.carosel.next .thumbnail{
+    transform: translateX(150px);
+    animation: transformThumbnail 0.5s linear 1 forwards;
+}
+
+@keyframes transformThumbnail{
+    to{
+        transform: translateX(0);
+    }
+}
+
+/* effect prev button */
+.carosel.prev .list .item-bn:nth-child(2){
+    z-index: 2;
+}
+
+.carosel.prev .list .item-bn:nth-child(2) img{
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    animation: outImage 0.5s linear 1 forwards;
+}
+
+@keyframes outImage {
+    to{
+        bottom: 50px;
+        width: 150px;
+        height: 220px;
+        left: 40%;
+        border-radius: 20px;
+    }    
+}
+
+.carosel.prev .thumbnail .item-bn:nth-child(1){
+    width: 0;
+    overflow: hidden;
+    opacity: 0;
+    animation: showThumbnail 0.5s linear 1 forwards;
+}
+
+.carosel.prev .thumbnail .item-bn:nth-child(1) .title,
+.carosel.prev .thumbnail .item-bn:nth-child(1) .des{
+    transform: translateY(-50px);
+    filter: blur(20px);
+    opacity: 0;
+    animation: showThumbnailContent 0.5s linear 1 forwards;
+}
+
+@keyframes showThumbnailContent {
+    to{
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+    }
+    
+}
+
+.carosel.prev .list .item-bn:nth-child(2) .topic,
+.carosel.prev .list .item-bn:nth-child(2) .title,
+.carosel.prev .list .item-bn:nth-child(2) .animal,
+.carosel.prev .list .item-bn:nth-child(2) .des,
+.carosel.prev .list .item-bn:nth-child(2) .buttons {
+    animation: contentOut 1.5s linear 1 forwards;
+}
+
+@keyframes contentOut {
+    to{
+        transform: translateY(-150px);
+        filter: blur(20px);
+        opacity: 0;
+    }
+}
+
+.carosel.next .arrows button,
+.carosel.prev .arrows button{
+    pointer-events: none;
+}
+
+/* time */
+.time-bn{
+    width: 0;
+    height: 3px;
+    background-color: hsl(24, 100%, 56%);
+    position: absolute;
+    z-index: 100;
+    top: 0;
+    left: 0;
+}
+
+.carosel.next .time-bn,
+.carosel.prev .time-bn{
+    width: 100%;
+    animation: loading 2s linear 1 forwards;
+}
+
+@keyframes loading {
+    to{
+        width: 0;
+    }
+}
+
+/* pagina */
+.pagina{
+    position: absolute;
+    bottom: 10px;
+    width: 1180px;
+    max-width: 90%;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.pagina #next-2,
+.pagina #prev-2{
+    width: 40px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    font-size: large;
+    font-weight: bold;
+    border: 1px solid #555;
+    transition: all 0.6s ease;
+}
+
+.pagina #back{
+    font-weight: 500;
+    border: none;
+    border-bottom: 1px solid #555;
+    letter-spacing: 3px;
+    background-color: transparent;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.6s ease;
+}
+
+.pagina #next-2:hover,
+.pagina #prev-2:hover,
+.pagina #back:hover{
+    cursor: pointer;
+    transform: scale(1.15);
+    transition: transform 0.6s ease;
+}
+
+.list .item-bn{
+    width:100%;
+}

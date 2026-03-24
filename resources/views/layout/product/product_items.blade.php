@@ -1,0 +1,21 @@
+@foreach ($products as $val)
+<div class="product">
+    <div class="img">
+        <a href="{{ route('product.details', $val->slug) }}" title="">
+            <img src="{{ asset('public/' . $val->image_main) }}" alt="Error">
+        </a>
+    </div>
+    <h3>
+        <p class="name">
+            <a href="{{ route('product.details', $val->slug) }}" title="{{$val->name}}">{{$val->name}}</a>
+        </p>
+    </h3>
+    <p class="price">
+        {{number_format($val->price_sale, 0, ',', '.')}} <u>đ</u><span class="percent">-{{$val->price_percent}}%</span>
+    </p>
+    <p class="mprice">{{number_format($val->price, 0, ',', '.')}} <u>đ</u></p>
+    <p class="stock">
+          <i class="fa fa-shopping-cart"></i> Còn hàng
+        </p>
+</div>
+@endforeach
