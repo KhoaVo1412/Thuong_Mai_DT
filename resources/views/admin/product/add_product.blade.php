@@ -208,7 +208,7 @@
         data.forEach(b => {
           const opt = document.createElement('option');
           opt.value = b.id;
-          opt.textContent = b.name;
+          opt.textContent = b.category_name ? `${b.name} (${b.category_name})` : b.name;
           brandEl.appendChild(opt);
         });
         brandEl.disabled = false;

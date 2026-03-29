@@ -6,6 +6,25 @@ $metaDescription = $category->description;
 @push('title')
 {{$category->name}}
 @endpush
+@push('schema')
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [{
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Trang chủ",
+    "item": "{{ url('/') }}"
+  },{
+    "@type": "ListItem",
+    "position": 2,
+    "name": "{{ $category->name }}",
+    "item": "{{ route('danh-muc', ['slug' => $category->slug]) }}"
+  }]
+}
+</script>
+@endpush
 @section('content')
 <section class="section-breakcrumb routing page-padding">
   <div class="global-breadcrumb container wrap">
@@ -47,7 +66,7 @@ $metaDescription = $category->description;
   <select onchange="applyBrandFilter(this.value)">
     <option value="">Chọn thương hiệu</option>
     @foreach ($brands as $brand)
-    <option value="{{ $brand->id }}" {{ $selectedBrand==$brand->id ? 'selected' : '' }}>
+    <option value="{{ $brand->slug }}" {{ $selectedBrand == $brand->slug ? 'selected' : '' }}>
       {{ $brand->name }}
     </option>
     @endforeach
@@ -319,16 +338,33 @@ $metaDescription = $category->description;
     </div>
   </div>
 
-  <div class="pd-left">
+    <div class="pd-left">
 
-    <div class="product-list product-grid grid-4" id="product-list-container">
+      <div class="product-list product-grid grid-4" id="product-list-container">
 
-      @include('layout.product.product_items')
+        @include('layout.product.product_items')
 
-      <div class="clear"></div>
-    </div>
+        <div class="clear"></div>
+      </div>
 
-    <div class="top_area_list_page" style="text-align: center; margin-top: 20px;">
+      {{-- START Cassette AC SECTION --}}
+      @if(isset($cassetteProducts) && $cassetteProducts->count() > 0)
+      <div class="clear space20px"></div>
+      <div class="cassette-ac-section" style="margin-top: 40px; border-top: 2px solid #b8a370; padding-top: 20px;">
+        <h2 class="format txt_18" style="margin-bottom: 20px; color: #b8a370; text-transform: uppercase; font-weight: bold;">
+          Máy Lạnh Âm Trần {{ $selectedBrand ? ($brands->where('id', $selectedBrand)->first() ? $brands->where('id', $selectedBrand)->first()->name : '') : '' }}
+        </h2>
+        <div class="product-list product-grid grid-4">
+          @foreach($cassetteProducts as $product)
+            @include('layout.product.product_item_inc', ['product' => $product])
+          @endforeach
+          <div class="clear"></div>
+        </div>
+      </div>
+      @endif
+      {{-- END Cassette AC SECTION --}}
+
+      <div class="top_area_list_page" style="text-align: center; margin-top: 20px;">
 
       @if($products->hasMorePages())
       <button id="btn-load-more" data-url="{{ $products->nextPageUrl() }}"
@@ -396,7 +432,7 @@ $metaDescription = $category->description;
     <ul>
       @foreach ($brands as $brand)
       <li>
-        <input type="checkbox" onclick="applyBrandFilter('{{ $brand->id }}')" {{ $selectedBrand==$brand->id ? 'checked'
+        <input type="checkbox" onclick="applyBrandFilter('{{ $brand->slug }}')" {{ $selectedBrand == $brand->slug ? 'checked'
         : '' }}>
         {{ $brand->name }}
       </li>
@@ -456,15 +492,15 @@ $metaDescription = $category->description;
     window.location.href = currentUrl.toString();
   }
 
-  function applyBrandFilter(brandId) {
+  function applyBrandFilter(brandSlug) {
       let currentUrl = new URL(window.location.href);  // Lấy URL hiện tại
 
       // Nếu người dùng đã chọn brand và nhấn lại vào checkbox hoặc chọn lại giá trị trống trong select, xóa nó khỏi URL
-      if (currentUrl.searchParams.get('brand') == brandId || brandId === "") {
+      if (currentUrl.searchParams.get('brand') == brandSlug || brandSlug === "") {
           currentUrl.searchParams.delete('brand');
       } else {
           // Nếu chưa có brand, thêm vào URL
-          currentUrl.searchParams.set('brand', brandId);
+          currentUrl.searchParams.set('brand', brandSlug);
       }
 
       // Chuyển hướng đến URL mới

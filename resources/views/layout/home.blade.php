@@ -65,7 +65,7 @@
       <div class="product">
         <div class="img">
           <a href="{{ route('product.details', $val->slug) }}" title="{{$val->name}}">
-            <img src="{{asset('' . $val->image_main)}}" alt="{{$val->name}}">
+            <img src="{{asset('' . $val->image_main)}}" alt="{{$val->name}}" loading="lazy">
           </a>
         </div>
         <h3>
@@ -79,7 +79,7 @@
           <span class="percent">-{{$val->price_percent}}%</span>
         </p>
         <p class="stock">
-          <i class="fa fa-shopping-cart"></i> Còn hàng
+          @include('layout.product.stock_status', ['val' => $val])
         </p>
       </div>
       @endforeach

@@ -6,6 +6,30 @@
   @push('title')
   {{$brand->title}}
   @endpush
+  @push('schema')
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [{
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Trang chủ",
+      "item": "{{ url('/') }}"
+    },{
+      "@type": "ListItem",
+      "position": 2,
+      "name": "{{ $category->name }}",
+      "item": "{{ route('danh-muc', ['slug' => $category->slug]) }}"
+    },{
+      "@type": "ListItem",
+      "position": 3,
+      "name": "{{ $brand->name }}",
+      "item": "{{ url()->current() }}"
+    }]
+  }
+  </script>
+  @endpush
   @section('content')
   <section class="section-breakcrumb routing page-padding">
     <div class="global-breadcrumb container wrap">
@@ -51,7 +75,7 @@
     <select onchange="applyBrandFilter(this.value)">
       <option value="">Chọn thương hiệu</option>
       @foreach ($brands as $brand_item)
-      <option value="{{ $brand_item->id }}" {{ $selectedBrand==$brand_item->id ? 'selected' : '' }}>
+      <option value="{{ $brand_item->slug }}" {{ $selectedBrand == $brand_item->slug ? 'selected' : '' }}>
         {{ $brand_item->name }}
       </option>
       @endforeach
@@ -93,15 +117,6 @@
           @endif
         </div>
       </div>
-      @if($category->slug === 'may-lanh')
-      <div class="filter-row">
-        <div class="price-filters">
-          <span>Dòng máy:</span>
-          <a href="javascript:void(0)" onclick="applyAttributeFilter('Loại máy', 'Âm trần')" class="price-link {{ (isset($selectedAttributes['Loại máy']) && in_array('Âm trần', $selectedAttributes['Loại máy'])) ? 'active' : '' }}">Máy lạnh Âm trần</a>
-          <a href="javascript:void(0)" onclick="applyAttributeFilter('Loại máy', 'Treo tường')" class="price-link {{ (isset($selectedAttributes['Loại máy']) && in_array('Treo tường', $selectedAttributes['Loại máy'])) ? 'active' : '' }}">Máy lạnh Treo tường</a>
-        </div>
-      </div>
-      @endif
       <div class="filter-row">
         <div class="sort-filters">
           <span>Sắp xếp theo:</span>
@@ -138,6 +153,37 @@
         <div class="clear"></div>
       </div>
       <div class="clear space10px"></div>
+        @if(isset($cassetteProducts) && $cassetteProducts->isNotEmpty())
+        <div class="cassette-section">
+          <h2 class="format txt_18" style="margin-bottom: 20px; border-bottom: 2px solid #ed1c24; padding-bottom: 10px; display: block; width: 100%;">
+            <a href="{{ route('danh-muc', ['slug' => 'may-lanh-am-tran']) }} ">Máy Lạnh Âm Trần</a> {{$brand->name}}
+          </h2>
+          <div class="product-list product-grid grid-4">
+            @foreach ($cassetteProducts as $val)
+            <div class="product">
+                <div class="img">
+                    <a href="{{ route('product.details', $val->slug) }}" title="">
+                        <img src="{{ asset('public/' . $val->image_main) }}" alt="Error" loading="lazy">
+                    </a>
+                </div>
+                <h3>
+                    <p class="name">
+                        <a href="{{ route('product.details', $val->slug) }}" title="{{$val->name}}">{{$val->name}}</a>
+                    </p>
+                </h3>
+                <p class="price">
+                    {{number_format($val->price_sale, 0, ',', '.')}} <u>đ</u><span class="percent">-{{$val->price_percent}}%</span>
+                </p>
+                <p class="mprice">{{number_format($val->price, 0, ',', '.')}} <u>đ</u></p>
+                <p class="stock">
+                      @include('layout.product.stock_status', ['val' => $val])
+                    </p>
+            </div>
+            @endforeach
+            <div class="clear"></div>
+          </div>
+        </div>
+        @endif
     </div>
     <!--//pd-left-->
     <div class="pd-right att-list">
@@ -146,11 +192,11 @@
       <!-- Lọc theo thương hiệu -->
       <div class="att-title">Thương hiệu</div>
       <ul>
-        @foreach ($brands as $brand)
+        @foreach ($brands as $brand_item)
         <li>
-          <input type="checkbox" onclick="applyBrandFilter('{{ $brand->id }}')" {{ $selectedBrand==$brand->id ? 'checked'
+          <input type="checkbox" onclick="applyBrandFilter('{{ $brand_item->slug }}')" {{ $selectedBrand == $brand_item->slug ? 'checked'
           : '' }}>
-          {{ $brand->name }}
+          {{ $brand_item->name }}
         </li>
         @endforeach
       </ul>
@@ -215,12 +261,12 @@
         });
     });
 
-    function applyBrandFilter(brandId) {
+    function applyBrandFilter(brandSlug) {
       let currentUrl = new URL(window.location.href);
-      if (currentUrl.searchParams.get('brand') == brandId || brandId === "") {
+      if (currentUrl.searchParams.get('brand') == brandSlug || brandSlug === "") {
           currentUrl.searchParams.delete('brand');
       } else {
-          currentUrl.searchParams.set('brand', brandId);
+          currentUrl.searchParams.set('brand', brandSlug);
       }
       window.location.href = currentUrl.toString();
     }

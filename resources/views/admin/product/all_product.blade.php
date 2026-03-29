@@ -61,11 +61,11 @@
 
                                             <th scope="col">STT</th>
                                             <th scope="col">Tên Sản Phẩm</th>
-                                            <th scope="col">Slug</th>
+                                            <!-- <th scope="col">Slug</th> -->
                                             <th scope="col">Hình</th>
                                             <th scope="col">Danh Mục</th>
                                             <th scope="col">Hãng</th>
-                                            <th scope="col">Giá</th>
+                                            <!-- <th scope="col">Giá</th> -->
                                             <th scope="col">Giá Khuyến Mãi</th>
                                             <th scope="col">Trạng Thái</th>
                                             <th scope="col">Action</th>
@@ -78,11 +78,11 @@
                                         <tr>
                                             <th scope="col">STT</th>
                                             <th scope="col">Tên Sản Phẩm</th>
-                                            <th scope="col">Slug</th>
+                                            <!-- <th scope="col">Slug</th> -->
                                             <th scope="col">Hình</th>
                                             <th scope="col">Danh Mục</th>
                                             <th scope="col">Hãng</th>
-                                            <th scope="col">Giá</th>
+                                            <!-- <th scope="col">Giá</th> -->
                                             <th scope="col">Giá Khuyến Mãi</th>
                                             <th scope="col">Trạng Thái</th>
                                             <th scope="col">Action</th>
@@ -112,10 +112,10 @@
                                                             data: 'name',
                                                             name: 'name'
                                                         },
-                                                        {
-                                                            data: 'slug',
-                                                            name: 'slug'
-                                                        },
+                                                        // {
+                                                        //     data: 'slug',
+                                                        //     name: 'slug'
+                                                        // },
                                                         {
                                                             data: 'image_main',
                                                             name: 'image_main'
@@ -128,10 +128,10 @@
                                                             data: 'brand_id',
                                                             name: 'brand_id'
                                                         },
-                                                        {
-                                                            data: 'price',
-                                                            name: 'price'
-                                                        },
+                                                        // {
+                                                        //     data: 'price',
+                                                        //     name: 'price'
+                                                        // },
                                                         {
                                                             data: 'price_sale',
                                                             name: 'price_sale'

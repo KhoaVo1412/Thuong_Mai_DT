@@ -2,6 +2,58 @@
 @push('title')
 {{$product_dt->name}}
 @endpush
+@push('schema')
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [{
+    "@type": "ListItem",
+    "position": 1,
+    "name": "Trang chủ",
+    "item": "{{ url('/') }}"
+  },{
+    "@type": "ListItem",
+    "position": 2,
+    "name": "{{ $product_dt->category->name }}",
+    "item": "{{ route('danh-muc', ['slug' => $product_dt->category->slug]) }}"
+  },{
+    "@type": "ListItem",
+    "position": 3,
+    "name": "{{ $product_dt->brands->name }}",
+    "item": "{{ route('danh-muc-hang', ['slug' => $product_dt->category->slug, 'brandSlug' => $product_dt->brands->slug]) }}"
+  },{
+    "@type": "ListItem",
+    "position": 4,
+    "name": "{{ $product_dt->name }}",
+    "item": "{{ url()->current() }}"
+  }]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org/",
+  "@type": "Product",
+  "name": "{{ $product_dt->name }}",
+  "image": "{{ asset('public/' . $product_dt->image_main) }}",
+  "description": "{{ Str::limit(strip_tags($product_dt->desc), 160) }}",
+  "sku": "{{ $product_dt->model }}",
+  "mpn": "{{ $product_dt->model }}",
+  "brand": {
+    "@type": "Brand",
+    "name": "{{ $product_dt->brands->name }}"
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "{{ url()->current() }}",
+    "priceCurrency": "VND",
+    "price": "{{ $product_dt->price_sale }}",
+    "availability": "https://schema.org/{{ $product_dt->status == 'Còn Hàng' ? 'InStock' : 'OutOfStock' }}",
+    "itemCondition": "https://schema.org/NewCondition"
+  }
+}
+</script>
+@endpush
 @php
 $metaDescription = $product_dt->desc;
 @endphp
@@ -168,7 +220,7 @@ $metaDescription = $product_dt->desc;
       <div class="vote" id="vote_avg">
         <div class="fl" style="padding:0 5px 0 0;">
           Model: <span class="value txt_blue">{{$product_dt->model}}</span> |
-          Tình trạng: <span class="value txt_blue">{{$product_dt->status}}</span>
+          Tình trạng: <span class="value {{ $product_dt->status == 'Còn Hàng' ? 'txt_blue' : 'txt_red' }}" style="{{ $product_dt->status != 'Còn Hàng' ? 'color: red;' : '' }}">{{ $product_dt->status }}</span>
         </div>
       </div>
 
@@ -501,7 +553,7 @@ $metaDescription = $product_dt->desc;
         <div class="vote">
           <div class="fl" style="padding:0 5px 0 0;">
             Model: <span class="value txt_blue">{{$product_dt->model}}</span> |
-            Tình trạng: <span class="value txt_blue">{{$product_dt->status}}</span>
+            Tình trạng: <span class="value {{ $product_dt->status == 'Còn Hàng' ? 'txt_blue' : 'txt_red' }}" style="{{ $product_dt->status != 'Còn Hàng' ? 'color: red;' : '' }}">{{ $product_dt->status }}</span>
           </div>
         </div>
 
@@ -582,7 +634,7 @@ $metaDescription = $product_dt->desc;
           <div class="product">
             <div class="img">
               <a href="{{ route('product.details', $val->slug) }}" title="{{$val->name}}">
-                <img src="{{asset('public/' . $val->image_main)}}" alt="{{$val->name}}">
+                <img src="{{asset('public/' . $val->image_main)}}" alt="{{$val->name}}" loading="lazy">
               </a>
             </div>
             <h3>
@@ -596,7 +648,7 @@ $metaDescription = $product_dt->desc;
               <span class="percent">-{{$val->price_percent}}%</span>
             </p>
             <p class="stock">
-              <i class="fa fa-shopping-cart"></i> Còn hàng
+              @include('layout.product.stock_status', ['val' => $val])
             </p>
           </div>
           @endforeach

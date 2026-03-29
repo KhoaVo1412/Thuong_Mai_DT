@@ -16,6 +16,7 @@
   <meta name="keywords" content="Điện Máy Phan Hòa, Mua hàng tại kho, siêu thị điện máy, điện máy Phan Hòa" />
   <link rel="shortcut icon" href="{{ asset('user/media/banner/logo_dienmayphanhoa_1.png') }}" type="image/x-icon" />
   <title>@stack('title')</title>
+  @stack('schema')
 
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.carousel.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/OwlCarousel2/2.3.4/assets/owl.theme.default.min.css">

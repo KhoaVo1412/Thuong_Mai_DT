@@ -13,18 +13,8 @@ use Illuminate\Http\Request;
 
 class LayOutController extends Controller
 {
-    // public function index()
-    // {
-    //     $product = Products::with('attributes')->select('name', 'price', 'price_percent', 'price_sale', 'image_main', 'slug')->get();
 
-    //     $headerCate = Categories::with('brands.products')->get();
-    //     // dd($product, $headerCate);
-    //     return view('layout.home', [
-    //         'headerCate' => $headerCate,
-    //         'product' => $product,
-    //     ]);
-    // }
-    public function index()
+    private function getHeaderCategories()
     {
         $headerCate = Categories::with([
             'brands' => function ($q) {
@@ -35,14 +25,42 @@ class LayOutController extends Controller
             'brands.products' => function ($q) {
                 $q->select('id', 'brand_id', 'name', 'slug');
             }
-        ])->get();
+        ])->where('status', 'Hoạt động')->get();
+
+        foreach ($headerCate as $cate) {
+            $relatedIds = $this->getRelatedCategoryIds($cate->slug);
+            $cate->load([
+                'brands' => function ($q) use ($relatedIds) {
+                    $q->whereHas('products', function($pq) use ($relatedIds) {
+                        $pq->whereIn('category_id', $relatedIds);
+                    })
+                    ->orderBy('name')
+                    ->distinct();
+                },
+                'brands.products' => function ($q) use ($relatedIds) {
+                    $q->whereIn('category_id', $relatedIds)
+                      ->select('id', 'brand_id', 'name', 'slug');
+                },
+                'products' => function ($q) use ($relatedIds) {
+                    $q->whereIn('category_id', $relatedIds)
+                      ->with('attributes');
+                }
+            ]);
+        }
+
+        return $headerCate;
+    }
+ 
+    public function index()
+    {
+        $headerCate = $this->getHeaderCategories();
 
         $homeCategorySlugs = ['may-lanh', 'may-giat', 'may-say', 'may-nuoc-nong'];
         $orderString = "FIELD(slug, '" . implode("','", $homeCategorySlugs) . "')";
 
         $homeCategories = Categories::whereIn('slug', $homeCategorySlugs)
             ->with(['products' => function ($query) {
-                $query->select('id', 'category_id', 'name', 'price', 'price_percent', 'price_sale', 'image_main', 'slug')
+                $query->select('id', 'category_id', 'name', 'price', 'price_percent', 'price_sale', 'image_main', 'slug','status')
                     ->orderBy('created_at', 'desc')
                     ->get();
             }])
@@ -58,29 +76,31 @@ class LayOutController extends Controller
     }
     public function list_cate($slug, Request $request)
     {
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')
-                    ->orderBy('name')
-                    ->distinct();
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug');
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         $category = Categories::where('slug', $slug)->firstOrFail();
+        $relatedIds = $this->getRelatedCategoryIds($slug);
 
-        $brands = Brands::whereHas('products', function ($query) use ($category) {
-            $query->where('category_id', $category->id);
+        $brands = Brands::whereHas('products', function ($query) use ($relatedIds) {
+            $query->whereIn('category_id', $relatedIds);
         })->get();
 
         // Khởi tạo query sản phẩm theo danh mục
-        $query = Products::where('category_id', $category->id);
+        $query = Products::whereIn('category_id', $relatedIds);
 
-        // Lọc theo thương hiệu (nếu có)
-        $selectedBrand = $request->input('brand', null);
-        if ($selectedBrand) {
-            $query->where('brand_id', $selectedBrand);
+        // Lọc theo thương hiệu (nếu có: hỗ trợ cả ID và Slug)
+        $brandParam = $request->input('brand', null);
+        $selectedBrandId = null;
+        if ($brandParam) {
+            if (is_numeric($brandParam)) {
+                $selectedBrandId = $brandParam;
+            } else {
+                $brandRecord = Brands::where('slug', $brandParam)->first();
+                $selectedBrandId = $brandRecord ? $brandRecord->id : null;
+            }
+        }
+
+        if ($selectedBrandId) {
+            $query->where('brand_id', $selectedBrandId);
         }
 
         // Lọc theo khoảng giá
@@ -128,22 +148,24 @@ class LayOutController extends Controller
             $attributeFilter = ['Kiểu tủ', 'Dung tích', 'Số ngăn', 'Loại tủ', 'Dàn lạnh', 'Xuất xứ'];
         } elseif ($slug === 'tu-mat') {
             $attributeFilter = ['Kiểu tủ', 'Dung tích', 'Số ngăn', 'Loại tủ', 'Dàn lạnh', 'Xuất xứ'];
-        } elseif ($slug === 'loa') {
+        } 
+        // elseif ($slug === 'may-lanh-am-tran') {
+        //     $attributeFilter = ['Công suất', 'Loại máy', 'Xuất xứ'];
+        // } 
+        elseif ($slug === 'loa') {
             $attributeFilter = ['Hệ thống loa', 'Loại loa', 'Công suất loa', 'Xuất xứ'];
         }
         // Lọc theo các thuộc tính nếu có
-        $selectedAttributes = $request->input('attribute', []); // Luôn khởi tạo như mảng
-        if ($request->has('attribute') && is_array($request->input('attribute'))) {
-            $selectedAttributes = $request->input('attribute');
-
-            // Chuyển đổi giá trị thành mảng
+        $selectedAttributes = $request->input('attribute', []);
+        if (is_array($selectedAttributes)) {
             foreach ($selectedAttributes as $key => $value) {
                 if (!is_array($value)) {
-                    $selectedAttributes[$key] = [$value]; // Chuyển giá trị thành mảng
+                    $selectedAttributes[$key] = [$value];
                 }
             }
+        }
 
-            // Lọc theo các giá trị thuộc tính
+        if (!empty($selectedAttributes)) {
             $query->whereHas('attributes', function ($q) use ($selectedAttributes) {
                 foreach ($selectedAttributes as $attributeName => $attributeValues) {
                     $q->where('attribute_name', $attributeName)
@@ -162,12 +184,24 @@ class LayOutController extends Controller
             ]);
         }
         // Lấy các thuộc tính để hiển thị bộ lọc theo danh mục
-        $attributes = ProductAttributes::whereHas('products', function ($q) use ($category) {
-            $q->where('category_id', $category->id);
+        $attributes = ProductAttributes::whereHas('products', function ($q) use ($relatedIds) {
+            $q->whereIn('category_id', $relatedIds);
         })
             ->whereIn('attribute_name', $attributeFilter)
             ->distinct()
             ->get(['attribute_name', 'attribute_value']);
+
+        // --- START Cassette AC ADDITION ---
+        $cassetteProducts = collect();
+        if ($slug === 'may-lanh') {
+            $cassetteQuery = Products::where('category_id', 10);
+            // Apply brand filter to cassette products too if selected
+            if ($selectedBrandId) {
+                $cassetteQuery->where('brand_id', $selectedBrandId);
+            }
+            $cassetteProducts = $cassetteQuery->get();
+        }
+        // --- END Cassette AC ADDITION ---
 
         // Trả về view với các thông tin cần thiết
         return view('layout.product.product_category', [
@@ -176,29 +210,34 @@ class LayOutController extends Controller
             'category' => $category,
             'brands' => $brands,
             'attributes' => $attributes,
-            'selectedBrand' => $selectedBrand,
+            'selectedBrand' => $brandParam, // Pass the original param (id or slug)
             'selectedAttributes' => $selectedAttributes,
+            'cassetteProducts' => $cassetteProducts, // Pass it to view
         ]);
+    }
+
+    private function getRelatedCategoryIds($slug)
+    {
+        if ($slug === 'may-lanh') return [1]; // Main list stays category 1
+        $category = Categories::where('slug', $slug)->first();
+        return $category ? [$category->id] : [];
+    }
+
+    private function getRelatedCategorySlugs($slug)
+    {
+        if ($slug === 'may-lanh') return ['may-lanh'];
+        return [$slug];
     }
 
     public function list_brand_prd($slug, $brandSlug, Request $request)
     {
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')
-                    ->orderBy('name')
-                    ->distinct();
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug');
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         $category = Categories::where('slug', $slug)->firstOrFail();
-        $categoryId = $category->id;
+        $relatedIds = $this->getRelatedCategoryIds($slug);
 
         $defaultBrand = Brands::where('slug', $brandSlug)
-            ->whereHas('products', function ($q) use ($categoryId) {
-                $q->where('category_id', $categoryId);
+            ->whereHas('products', function ($q) use ($relatedIds) {
+                $q->whereIn('category_id', $relatedIds);
             })
             ->first();
 
@@ -206,30 +245,53 @@ class LayOutController extends Controller
             abort(404, 'Brand not found in this category');
         }
 
-        $selectedBrandId = $request->input('brand', $defaultBrand->id);
+        $brandParam = $request->input('brand', null);
+        $selectedBrandId = $defaultBrand->id;
+        $selectedBrandModel = $defaultBrand;
 
-        $selectedBrandModel = Brands::find($selectedBrandId);
+        if ($brandParam) {
+            if (is_numeric($brandParam)) {
+                $selectedBrandId = $brandParam;
+                $selectedBrandModel = Brands::find($selectedBrandId);
+            } else {
+                $brandBySlug = Brands::where('slug', $brandParam)->first();
+                if ($brandBySlug) {
+                    $selectedBrandId = $brandBySlug->id;
+                    $selectedBrandModel = $brandBySlug;
+                }
+            }
+        }
 
         if (!$selectedBrandModel) {
             abort(404, 'Selected brand not found');
         }
 
-        $query = Products::where('category_id', $categoryId)
-            ->where('brand_id', $selectedBrandId);
+        if ($slug === 'may-lanh') {
+            $query = Products::where('category_id', 1)
+                ->where('brand_id', $selectedBrandId);
+        } else {
+            $query = Products::whereIn('category_id', $relatedIds)
+                ->where('brand_id', $selectedBrandId);
+        }
 
-        $brands = Brands::whereHas('products', function ($q) use ($categoryId) {
-            $q->where('category_id', $categoryId);
+        $brands = Brands::whereHas('products', function ($q) use ($relatedIds) {
+            $q->whereIn('category_id', $relatedIds);
         })->get();
 
         $attributeFilter = $this->getAttributeFilterForCategory($slug);
 
         $selectedAttributes = $request->input('attribute', []);
-        if ($request->has('attribute') && is_array($request->input('attribute'))) {
+        if (is_array($selectedAttributes)) {
+            foreach ($selectedAttributes as $key => $value) {
+                if (!is_array($value)) {
+                    $selectedAttributes[$key] = [$value];
+                }
+            }
+        }
+
+        if (!empty($selectedAttributes)) {
             $query->whereHas('attributes', function ($q) use ($selectedAttributes) {
                 foreach ($selectedAttributes as $attributeName => $attributeValues) {
-                    if (!is_array($attributeValues)) {
-                        $attributeValues = [$attributeValues];
-                    }
                     $q->where('attribute_name', $attributeName)
                         ->whereIn('attribute_value', $attributeValues);
                 }
@@ -258,6 +320,13 @@ class LayOutController extends Controller
 
         $products = $query->paginate(20)->appends($request->query());
 
+        $cassetteProducts = collect();
+        if ($slug === 'may-lanh') {
+            $cassetteProducts = Products::where('category_id', 10)
+                ->where('brand_id', $selectedBrandId)
+                ->get();
+        }
+
         if ($request->ajax()) {
             $view = view('layout.product.product_items', compact('products'))->render();
 
@@ -267,10 +336,10 @@ class LayOutController extends Controller
             ]);
         }
 
-        $attributes = ProductAttributes::whereHas('products', function ($q) use ($categoryId) {
-            $q->where('category_id', $categoryId);
-        })
-            ->whereIn('attribute_name', $attributeFilter) // Dùng $attributeFilter từ bước 7
+        $attributes = ProductAttributes::whereIn('attribute_name', $attributeFilter)
+            ->whereHas('products', function ($q) use ($relatedIds) {
+                $q->whereIn('category_id', $relatedIds);
+            })
             ->distinct()
             ->get(['attribute_name', 'attribute_value']);
 
@@ -281,23 +350,15 @@ class LayOutController extends Controller
             'brand' => $selectedBrandModel,
             'brands' => $brands,
             'attributes' => $attributes,
-            'selectedBrand' => $selectedBrandId,
+            'selectedBrand' => $brandParam ?: $defaultBrand->slug, // Pass slug for UI mapping
             'selectedAttributes' => $selectedAttributes,
+            'cassetteProducts' => $cassetteProducts,
         ]);
     }
     public function csbm()
     {
 
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         return view('policy.policy_privacy', [
             'headerCate' => $headerCate,
         ]);
@@ -305,16 +366,7 @@ class LayOutController extends Controller
     public function csbh()
     {
 
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         return view('policy.policy', [
             'headerCate' => $headerCate,
         ]);
@@ -322,16 +374,7 @@ class LayOutController extends Controller
     public function csdt()
     {
 
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         return view('policy.policy_return', [
             'headerCate' => $headerCate,
         ]);
@@ -339,16 +382,7 @@ class LayOutController extends Controller
     public function cstd()
     {
 
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         return view('policy.policy_td', [
             'headerCate' => $headerCate,
         ]);
@@ -356,85 +390,12 @@ class LayOutController extends Controller
     public function csvc()
     {
 
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         return view('policy.policy_shipping', [
             'headerCate' => $headerCate,
         ]);
     }
 
-
-
-    public function list_brand_prd1($slug, $brandSlug, Request $request)
-    {
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
-        $category = Categories::where('slug', $slug)->firstOrFail();
-        $brand = Brands::where('slug', $brandSlug)->firstOrFail();
-
-        $brands = Brands::whereHas('products', function ($query) use ($category) {
-            $query->where('category_id', $category->id);
-        })->get();
-
-        $selectedBrandId = $request->input('brand', $brand->id);
-        $selectedBrand = Brands::find($selectedBrandId);
-
-        $query = Products::where('category_id', $category->id)
-            ->where('brand_id', $selectedBrand->id);
-
-        $attributeFilter = $this->getAttributeFilterForCategory($slug);
-
-        $selectedAttributes = $request->input('attribute', []);
-        if (!empty($selectedAttributes) && is_array($selectedAttributes)) {
-            foreach ($selectedAttributes as $key => $values) {
-                if (!is_array($values)) {
-                    $selectedAttributes[$key] = [$values];
-                }
-            }
-
-            $query->whereHas('attributes', function ($q) use ($selectedAttributes) {
-                foreach ($selectedAttributes as $attributeName => $attributeValues) {
-                    $q->where('attribute_name', $attributeName)
-                        ->whereIn('attribute_value', $attributeValues);
-                }
-            });
-        }
-
-        $products = $query->paginate(20)->appends($request->query());
-
-        $attributes = ProductAttributes::whereHas('products', function ($q) use ($category) {
-            $q->where('category_id', $category->id);
-        })->whereIn('attribute_name', $attributeFilter)
-            ->distinct()
-            ->get(['attribute_name', 'attribute_value']);
-
-        return view('layout.product.product_category_brand', [
-            'headerCate' => $headerCate,
-            'products' => $products,
-            'category' => $category,
-            'brand' => $selectedBrand,
-            'brands' => $brands,
-            'attributes' => $attributes,
-            'selectedBrand' => $selectedBrandId,
-            'selectedAttributes' => $selectedAttributes,
-        ]);
-    }
     private function getAttributeFilterForCategory($slug)
     {
         $attributeFilter = [];
@@ -467,23 +428,16 @@ class LayOutController extends Controller
             case 'loa':
                 $attributeFilter = ['Hệ thống loa', 'Loại loa', 'Công suất loa', 'Xuất xứ'];
                 break;
+            // case 'may-lanh-am-tran':
+            //     $attributeFilter = ['Công suất', 'Loại máy', 'Xuất xứ'];
+            //     break;
         }
 
         return $attributeFilter;
     }
     public function details_product($slug)
     {
-
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')
-                    ->orderBy('name')
-                    ->distinct();
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug');
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
 
         $product_dt = Products::with(['images', 'category', 'brands', 'attributes'])
             ->where('slug', $slug)
@@ -495,7 +449,9 @@ class LayOutController extends Controller
 
         $video = $product_dt->video;
 
-        $relatedProducts = Products::where('category_id', $product_dt->category_id)
+        $relatedCategoryIds = $this->getRelatedCategoryIds($product_dt->category->slug);
+
+        $relatedProducts = Products::whereIn('category_id', $relatedCategoryIds)
             ->where('brand_id', $product_dt->brand_id)
             ->where('id', '!=', $product_dt->id)
             ->limit(8)
@@ -513,16 +469,7 @@ class LayOutController extends Controller
     public function search(Request $request)
     {
 
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         $query = trim($request->input('q'));
 
         $productSearch = Products::with(['category', 'brands'])
@@ -549,16 +496,7 @@ class LayOutController extends Controller
     public function search_mobile(Request $request)
     {
 
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         $query = trim($request->input('query_mb'));
 
         $productSearch = Products::with(['category', 'brands'])
@@ -629,16 +567,7 @@ class LayOutController extends Controller
     public function tin_tuc($danh_muc_tin_tuc_id = null)
     {
 
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         $loaitinTuc = DanhMucTinTuc::select('name', 'status', 'id')->get();
 
         if ($danh_muc_tin_tuc_id) {
@@ -661,16 +590,7 @@ class LayOutController extends Controller
     public function chi_tiet_tin_tuc($id)
     {
 
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         $loaitinTuc = DanhMucTinTuc::select('name', 'status', 'id')->get();
 
         $tinTucChiTiet = TinTuc::where('status', 'Hoạt động')->findOrFail($id);
@@ -691,29 +611,20 @@ class LayOutController extends Controller
     public function filterProducts(Request $request, $slug)
     {
 
-        $headerCate = Categories::with([
-            'brands' => function ($q) {
-                $q->whereHas('products')     // chỉ brand có sản phẩm
-                    ->orderBy('name')
-                    ->distinct();              // tránh trùng do pivot/join
-            },
-            'brands.products' => function ($q) {
-                $q->select('id', 'brand_id', 'name', 'slug'); // tránh select * gây lỗi distinct
-            }
-        ])->get();
+        $headerCate = $this->getHeaderCategories();
         $category = Categories::where('slug', $slug)->firstOrFail();
-        $brands = Brands::whereHas('products', function ($query) use ($category) {
-            $query->where('category_id', $category->id);
+        $relatedIds = $this->getRelatedCategoryIds($slug);
+
+        $brands = Brands::whereHas('products', function ($query) use ($relatedIds) {
+            $query->whereIn('category_id', $relatedIds);
         })->get();
 
         $capacity = $request->input('capacity');
         $origin = $request->input('origin');
         $loaimay = $request->input('loaimay');
 
-        $products = Products::whereHas('category', function ($query) use ($category) {
-            $query->where('id', $category->id); // Lọc theo danh mục
-        });
-        $query = Products::where('category_id', $category->id);
+        $products = Products::whereIn('category_id', $relatedIds);
+        $query = Products::whereIn('category_id', $relatedIds);
 
         $selectedBrand = $request->input('brand', null);
 
@@ -728,15 +639,15 @@ class LayOutController extends Controller
             $attributeFilter = ['Inch', 'Kiểu máy', 'Xuất xứ'];
         }
         $selectedAttributes = $request->input('attribute', []);
-        if ($request->has('attribute') && is_array($request->input('attribute'))) {
-            $selectedAttributes = $request->input('attribute');
-
+        if (is_array($selectedAttributes)) {
             foreach ($selectedAttributes as $key => $value) {
                 if (!is_array($value)) {
                     $selectedAttributes[$key] = [$value];
                 }
             }
+        }
 
+        if (!empty($selectedAttributes)) {
             $query->whereHas('attributes', function ($q) use ($selectedAttributes) {
                 foreach ($selectedAttributes as $attributeName => $attributeValues) {
                     $q->where('attribute_name', $attributeName)
@@ -1007,8 +918,8 @@ class LayOutController extends Controller
             });
         }
         $products = $products->paginate(20);
-        $attributes = ProductAttributes::whereHas('products', function ($q) use ($category) {
-            $q->where('category_id', $category->id);
+        $attributes = ProductAttributes::whereHas('products', function ($q) use ($relatedIds) {
+            $q->whereIn('category_id', $relatedIds);
         })
             ->whereIn('attribute_name', $attributeFilter)
             ->distinct()

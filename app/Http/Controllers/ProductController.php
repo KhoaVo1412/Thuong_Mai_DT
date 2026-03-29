@@ -154,12 +154,28 @@ class ProductController extends Controller
             'category_id' => ['required', 'integer', 'exists:categories,id'],
         ]);
 
-        $brands = Brands::where('status', 'Hoạt động')
-            ->where('category_id', $request->category_id)
-            ->orderBy('name')
-            ->get(['id', 'name']);
+        $categoryIds = [$request->category_id];
+        if ($request->category_id == 1) {
+            $categoryIds[] = 10;
+        } elseif ($request->category_id == 10) {
+            $categoryIds[] = 1;
+        }
 
-        return response()->json($brands);
+        $brands = Brands::with('category')
+            ->where('status', 'Hoạt động')
+            ->whereIn('category_id', $categoryIds)
+            ->orderBy('name')
+            ->get();
+
+        $formattedBrands = $brands->map(function ($brand) {
+            return [
+                'id' => $brand->id,
+                'name' => $brand->name,
+                'category_name' => $brand->category ? $brand->category->name : 'N/A'
+            ];
+        });
+
+        return response()->json($formattedBrands);
     }
     public function add_product()
     {

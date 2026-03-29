@@ -2,7 +2,7 @@
 <div class="product">
     <div class="img">
         <a href="{{ route('product.details', $val->slug) }}" title="">
-            <img src="{{ asset('public/' . $val->image_main) }}" alt="Error">
+            <img src="{{ asset('public/' . $val->image_main) }}" alt="Error" loading="lazy">
         </a>
     </div>
     <h3>
@@ -15,7 +15,7 @@
     </p>
     <p class="mprice">{{number_format($val->price, 0, ',', '.')}} <u>đ</u></p>
     <p class="stock">
-          <i class="fa fa-shopping-cart"></i> Còn hàng
-        </p>
+        @include('layout.product.stock_status', ['val' => $val])
+    </p>
 </div>
 @endforeach

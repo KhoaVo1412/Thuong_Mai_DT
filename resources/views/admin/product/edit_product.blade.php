@@ -88,7 +88,7 @@
                                     @foreach($brands as $b)
                                     <option value="{{ $b->id }}" {{ (string)old('brand_id', $edit_product->brand_id) ===
                                         (string)$b->id ? 'selected' : '' }}>
-                                        {{ $b->name }}
+                                        {{ $b->name }} {{ $b->category ? '('.$b->category->name.')' : '' }}
                                     </option>
                                     @endforeach
                                 </select>
@@ -127,8 +127,8 @@
                                     @if($edit_product->status)
                                     <option value="{{ $edit_product->status }}">-{{$edit_product->status}}-</option>
                                     @endif
-                                    <option value="Hoạt động">Hoạt động</option>
-                                    <option value="Ngưng Hoạt động">Ngưng Hoạt động</option>
+                                    <option value="Còn Hàng">Còn Hàng</option>
+                                    <option value="Hết Hàng">Hết Hàng</option>
                                 </select>
                                 <span class="error" style="">Trạng Thái là bắt buộc</span>
                             </div>
@@ -207,7 +207,7 @@
       list.forEach(b => {
         const opt = document.createElement('option');
         opt.value = b.id;
-        opt.textContent = b.name;
+        opt.textContent = b.category_name ? `${b.name} (${b.category_name})` : b.name;
         if (selectedId && String(selectedId) === String(b.id)) opt.selected = true;
         brandEl.appendChild(opt);
       });
