@@ -41,6 +41,11 @@ Route::get('/sitemap_category.xml', [SitemapController::class, 'sitemapCategory'
 Route::get('/sitemap_brand.xml', [SitemapController::class, 'sitemapBrand'])->name('sitemap.brand');
 
 Route::get('/gio-hang', [CartController::class, 'gio_hang'])->name('cart');
+Route::post('/add-to-cart', [CartController::class, 'addToCart'])->name('cart.add');
+Route::post('/update-cart', [CartController::class, 'updateCart'])->name('cart.update');
+Route::post('/remove-from-cart', [CartController::class, 'removeFromCart'])->name('cart.remove');
+Route::get('/get-mini-cart', [CartController::class, 'getMiniCart'])->name('cart.mini');
+Route::post('/send-cart', [CartController::class, 'send_cart']);
 
 // Route::get('/danh-muc/{slug}/cong-suat/{capacity}', [LayOutController::class, 'filterByCapacity'])->name('filter-capacity');
 Route::get('/danh-muc/{slug}/filter', [LayOutController::class, 'filterProducts'])->name('filter-products');

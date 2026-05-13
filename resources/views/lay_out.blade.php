@@ -137,6 +137,112 @@
       to { opacity: 1; transform: translateX(0); }
     }
     .submenu.active .menu-item { animation: slideIn 0.3s ease forwards; }
+    /* Quick Add Cart Styles */
+    .product { position: relative; }
+    .quick-add-cart {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 35px;
+      height: 35px;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fe0000;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      z-index: 10;
+      border: 1px solid #eee;
+    }
+    .quick-add-cart:hover {
+      background: #fe0000;
+      color: #fff;
+      transform: scale(1.1);
+      box-shadow: 0 4px 15px rgba(254, 0, 0, 0.3);
+    }
+    .quick-add-cart i { font-size: 16px; }
+
+    /* Mini Cart Modal Styles */
+    .mini-cart-modal {
+      display: none;
+      position: fixed;
+      z-index: 9999;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      backdrop-filter: blur(3px);
+    }
+    .mini-cart-content {
+      background-color: #fefefe;
+      margin: 10% auto;
+      width: 90%;
+      max-width: 500px;
+      border-radius: 12px;
+      box-shadow: 0 5px 30px rgba(0,0,0,0.3);
+      animation: modalSlideDown 0.3s ease-out;
+      overflow: hidden;
+      position: relative;
+    }
+    @keyframes modalSlideDown {
+      from { transform: translateY(-50px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .mini-cart-header {
+      padding: 15px 20px;
+      background: #fe0000;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .mini-cart-header h3 { margin: 0; font-size: 18px; }
+    .close-mini-cart { font-size: 28px; font-weight: bold; cursor: pointer; line-height: 1; }
+    .mini-cart-body { padding: 0; max-height: 400px; overflow-y: auto; }
+    .mini-cart-items { padding: 10px 0; }
+    .mini-cart-item {
+      display: flex;
+      padding: 15px 20px;
+      border-bottom: 1px solid #eee;
+      align-items: center;
+    }
+    .item-img { width: 60px; height: 60px; flex-shrink: 0; border: 1px solid #eee; border-radius: 4px; overflow: hidden; }
+    .item-img img { width: 100%; height: 100%; object-fit: contain; }
+    .item-info { flex-grow: 1; padding: 0 15px; }
+    .item-name { margin: 0 0 5px; font-weight: bold; font-size: 14px; color: #333; }
+    .item-price { margin: 0; color: #fe0000; font-weight: 600; font-size: 14px; }
+    .item-remove { color: #999; cursor: pointer; transition: color 0.2s; }
+    .item-remove:hover { color: #fe0000; }
+    .mini-cart-total {
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+      font-size: 16px;
+      border-top: 2px solid #eee;
+      background: #f9f9f9;
+    }
+    .total-price { color: #fe0000; }
+    .mini-cart-footer { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .btn-go-to-cart {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      text-align: center;
+      background: #fe0000;
+      color: white;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: bold;
+      transition: background 0.2s;
+    }
+    .btn-go-to-cart:hover { background: #cc0000; color: white; }
+    .empty-mini-cart { padding: 40px 20px; text-align: center; color: #999; }
+    .empty-mini-cart i { font-size: 48px; margin-bottom: 15px; display: block; }
   </style>
 </head>
 
@@ -145,6 +251,16 @@
   <div class="wrapper">
 
     <div class="header">
+      @if(session('success'))
+        <div class="alert alert-success" style="background: #d4edda; color: #155724; padding: 15px; text-align: center; border-bottom: 1px solid #c3e6cb;">
+          {{ session('success') }}
+        </div>
+      @endif
+      @if(session('error'))
+        <div class="alert alert-danger" style="background: #f8d7da; color: #721c24; padding: 15px; text-align: center; border-bottom: 1px solid #f5c6cb;">
+          {{ session('error') }}
+        </div>
+      @endif
 
       <div class="wrap">
 
@@ -193,7 +309,7 @@
 
             <i class="fa fa-shopping-cart"></i>
 
-            <span id="count_shopping_cart_store">0</span>
+            <span id="count_shopping_cart_store">{{ session('cart') ? count(session('cart')) : 0 }}</span>
 
           </a>
 
@@ -3859,8 +3975,16 @@
       object-fit: contain;
     }
   </style>    
-  <div id="toTop" title="Lên đầu trang" class="transition" style="right: 16px;"></div>
-</body>
+  <div id="toTop" title="Lên đầu trang" class="transition" style="right: 16px;">  </div>
+
+  <!-- Mini Cart Modal -->
+  <div id="miniCartModal" class="mini-cart-modal">
+    <div class="mini-cart-content">
+      <div id="miniCartContent">
+        <!-- Content will be loaded via AJAX -->
+      </div>
+    </div>
+  </div>
   <script>
     $(document).ready(function(){
 
@@ -4176,4 +4300,99 @@
     });
   </script>
 
+  <script>
+    $(document).ready(function() {
+      // Function to load and show mini cart
+      function showMiniCart() {
+        $.ajax({
+          url: '{{ route('cart.mini') }}',
+          method: 'GET',
+          success: function(response) {
+            $('#miniCartContent').html(response);
+            $('#miniCartModal').fadeIn(300);
+            $('body').css('overflow', 'hidden');
+          }
+        });
+      }
+
+      // 1. Intercept Header Cart Click
+      $('.cart a').on('click', function(e) {
+        e.preventDefault();
+        showMiniCart();
+      });
+
+      // 2. Global Quick Add Cart handler (Add and Show Modal)
+      $(document).on('click', '.quick-add-cart', function(e) {
+        e.preventDefault();
+        let productId = $(this).data('id');
+        let $btn = $(this);
+        
+        $btn.css('pointer-events', 'none').css('opacity', '0.5');
+
+        $.ajax({
+          url: '{{ route('cart.add') }}',
+          method: 'POST',
+          data: {
+            _token: '{{ csrf_token() }}',
+            product_id: productId,
+            quantity: 1
+          },
+          success: function(response) {
+            if (response.status === 'success') {
+              // Update general counter
+              if ($('#count_shopping_cart_store').length) {
+                $('#count_shopping_cart_store').text(response.cart_count);
+              }
+              // Show Modal
+              showMiniCart();
+            }
+          },
+          error: function(xhr) {
+            alert('Đã có lỗi xảy ra, vui lòng thử lại.');
+          },
+          complete: function() {
+            $btn.css('pointer-events', 'auto').css('opacity', '1');
+          }
+        });
+      });
+
+      // 3. Close Modal handlers
+      $(document).on('click', '.close-mini-cart, .mini-cart-modal', function(e) {
+        if (e.target === this) {
+          $('#miniCartModal').fadeOut(300);
+          $('body').css('overflow', 'auto');
+        }
+      });
+
+      // 4. Remove item from mini cart via AJAX
+      $(document).on('click', '.item-remove', function() {
+        let itemId = $(this).data('id');
+        if (confirm('Bạn có chắc muốn xóa sản phẩm này?')) {
+          $.ajax({
+            url: '{{ route('cart.remove') }}',
+            method: 'POST',
+            data: {
+              _token: '{{ csrf_token() }}',
+              id: itemId
+            },
+            success: function(response) {
+              if (response.status === 'success') {
+                // Refresh modal content
+                $.ajax({
+                  url: '{{ route('cart.mini') }}',
+                  method: 'GET',
+                  success: function(content) {
+                    $('#miniCartContent').html(content);
+                    $('#count_shopping_cart_store').text(response.cart_count);
+                  }
+                });
+              }
+            }
+          });
+        }
+      });
+    });
+  </script>
+
+</body>
 </html>

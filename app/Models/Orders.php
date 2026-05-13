@@ -14,7 +14,9 @@ class Orders extends Model
         'custommer_id',
         'total_amount',
         'shipping_address',
-        'payment_method'
+        'payment_method',
+        'note',
+        'status',
     ];
     public function customer()
     {

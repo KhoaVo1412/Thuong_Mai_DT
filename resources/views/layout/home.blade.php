@@ -67,6 +67,9 @@
           <a href="{{ route('product.details', $val->slug) }}" title="{{$val->name}}">
             <img src="{{asset('' . $val->image_main)}}" alt="{{$val->name}}" loading="lazy">
           </a>
+          <div class="quick-add-cart" data-id="{{ $val->id }}" title="Thêm nhanh vào giỏ hàng">
+            <i class="fa fa-plus"></i>
+          </div>
         </div>
         <h3>
           <p class="name">

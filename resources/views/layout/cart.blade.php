@@ -25,37 +25,58 @@
     .txtnum::-webkit-outer-spin-button {
       opacity: 1;
     }
+    .empty-cart {
+      text-align: center;
+      padding: 50px 0;
+    }
+    .empty-cart i {
+      font-size: 80px;
+      color: #ddd;
+      margin-bottom: 20px;
+    }
+    .empty-cart h3 {
+      font-size: 24px;
+      color: #666;
+    }
+    .empty-cart a {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 10px 30px;
+      background: #2196f3;
+      color: #fff;
+      border-radius: 5px;
+      text-decoration: none;
+    }
   </style>
 
   <div class="clearfix" style="clear: both;"></div>
   <div class="cart-page">
-    <section class="box-cart-2021">
-
-      <!--<div class="box-cart-2021-bg"></div>-->
+    <section class="">
+      @if(count($cart) > 0)
       <form class="cart-form" method="post" enctype="multipart/form-data" action="/send-cart"
         onsubmit="return checkSendCart();">
-        <div class="content-cart-all" style="z-index: 0;">
+        @csrf
+        <div class="content-cart-all" style="z-index: 0; padding: 25px;">
           <div class="content-cart-all-l">
             <div class="box-cart-2021-left">
-              <div class="title-cart-new">Điện Máy Phan Hòa</div>
               <div class="content-cart-left-new">
                 <div class="content-cln-l">
                   <div class="title-cart-child">Thông tin nhận hàng</div>
                   <div class="item-cart">
-                    <input type="text" name="user_info[name]" id="buyer_name" value="nvtg" placeholder="Họ tên*"
-                      class="form-control">
+                    <input type="text" name="user_info[name]" id="buyer_name" value="" placeholder="Họ tên*"
+                      class="form-control" required>
                   </div>
                   <div class="item-cart">
                     <input type="text" name="user_info[email]" id="buyer_email" value=""
-                      placeholder="Email*" class="form-control">
+                      placeholder="Email*" class="form-control" required>
                   </div>
                   <div class="item-cart">
                     <input type="text" name="user_info[mobile]" id="buyer_mobile" value=""
-                      placeholder="Số điện thoại*" class="form-control">
+                      placeholder="Số điện thoại*" class="form-control" required>
                   </div>
                   <div class="item-cart">
                     <input type="text" name="user_info[address]" id="buyer_address" value=""
-                      placeholder="Địa chỉ (tên đường, số nhà)*" class="form-control">
+                      placeholder="Địa chỉ (tên đường, số nhà)*" class="form-control" required>
                   </div>
                   <div class="item-cart">
                     <textarea name="user_info[note]" class="form-control" id="buyer_note"
@@ -66,12 +87,12 @@
                 <div class="content-cln-r">
                   <div class="box-shipping-new">
                     <div class="title-cart-child">Vận chuyển</div>
-                    <div class="ship-note">Vui lòng nhập thông tin thanh toán</div>
+                    <div class="ship-note">Miễn phí vận chuyển tại TP.HCM</div>
                   </div>
                   <div class="box-paymethod-new">
                     <div class="title-cart-child">Thanh toán</div>
                     <div class="box-paymethod-new-ct">
-                      <label for="pay_method2" onclick="onepayPaymentCalcFee(2)">
+                      <label for="pay_method2">
                         <input type="radio" id="pay_method2" name="pay_method" value="2" class="pay_option" checked="">
                         <span class="radiobtn"></span>
                         <span class="txt">Thanh toán tiền mặt khi nhận hàng</span>
@@ -79,18 +100,7 @@
                     </div>
 
                     <div class="box-paymethod-new-ct-dt">
-                      <div class="item-dt active" id="pay-detail-2">
-
-                      </div>
-                      <div class="item-dt " id="pay-detail-5">
-
-                      </div>
-                      <div class="item-dt " id="pay-detail-4">
-
-                      </div>
-                      <div class="item-dt " id="pay-detail-3">
-
-                      </div>
+                      <div class="item-dt active" id="pay-detail-2"></div>
                     </div>
                   </div>
                 </div>
@@ -106,83 +116,53 @@
             <div class="box-cart-2021-right">
               <div class="box-pro-cart-new">
                 <div class="title-cart-pro">
-                  Đơn hàng <span>2</span> sản phẩm
+                  Đơn hàng <span>{{ count($cart) }}</span> sản phẩm
                 </div>
                 <table>
                   <tbody>
-                    <tr class="cartItem js-item-row" data-variant_id="0" data-item_type="product" data-item_id="3538">
+                    @foreach($cart as $id => $details)
+                    <tr class="cartItem js-item-row" data-id="{{ $id }}">
                       <td valign="top" width="80" style="text-align: center;">
-                        <a href="/electrolux-ewf1024p5wb.html">
-                          <img src="{{asset('user/media/product/250_532_ao_smith_ar75_a_s_1_e.jpg')}}"
-                            alt="Máy giặt Electrolux Inverter 10kg EWF1024P5WB - Chính hãng" width="80" height="80"
-                            style="margin-bottom: 4px;">
+                        <a href="{{ route('product.details', $details['slug']) }}">
+                          <img src="{{ asset('public/' . $details['image']) }}"
+                            alt="{{ $details['name'] }}" width="80" height="80"
+                            style="margin-bottom: 4px; object-fit: cover;">
                         </a>
                         <br>
-                        <a href="javascript:;" class="txt_999 js-delete-cart-item">
+                        <a href="javascript:;" class="txt_999 js-delete-cart-item delete-product">
                           <i class="fa fa-remove"></i> Xóa
                         </a>
                       </td>
                       <td valign="top">
-                        <a href="/electrolux-ewf1024p5wb.html" class="p-c-name">
-                          <b style="display: block;font-size: 13px;margin: 4px 0 8px;">Máy giặt Electrolux Inverter 10kg
-                            EWF1024P5WB - Chính hãng</b>
+                        <a href="{{ route('product.details', $details['slug']) }}" class="p-c-name">
+                          <b style="display: block;font-size: 13px;margin: 4px 0 8px;">{{ $details['name'] }}</b>
                         </a>
                         <span style="font-size: 12px;">Số lượng: </span>
-                        <input class="txtnum js-buy-quantity js-quantity-change" value="1" size="5" type="number"
+                        <input class="txtnum js-buy-quantity js-quantity-change update-cart" value="{{ $details['quantity'] }}" size="5" type="number" min="1"
                           style="width: 44px;text-align: center;">
                       </td>
                       <td width="100" valign="top">
-                        <input type="hidden" class="buy-price js-buy-price" value="8590000">
-                        <span class="total-item-price js-total-price" style="display: none;">8.590.000</span>
+                        <input type="hidden" class="buy-price js-buy-price" value="{{ $details['price'] }}">
                         <p class="js-show-buy-price"
-                          style="font-size: 13px;font-weight: 700;color: red;margin-top: 4px;">8.590.000 đ</p>
+                          style="font-size: 13px;font-weight: 700;color: red;margin-top: 4px;">{{ number_format($details['price'] * $details['quantity'], 0, ',', '.') }} đ</p>
                       </td>
                     </tr>
-
-                    <tr class="cartItem js-item-row" data-variant_id="0" data-item_type="product" data-item_id="4481">
-                      <td valign="top" width="80" style="text-align: center;">
-                        <a href="/may-giat-lg-fv1409s4m.html">
-                          <img src="{{asset('user/media/product/250_532_ao_smith_ar75_a_s_1_e.jpg')}}"
-                            alt="Máy giặt LG AI DD Inverter 9 kg FV1409S4M - Chính hãng" width="80" height="80"
-                            style="margin-bottom: 4px;">
-                        </a>
-                        <br>
-                        <a href="javascript:;" class="txt_999 js-delete-cart-item">
-                          <i class="fa fa-remove"></i> Xóa
-                        </a>
-                      </td>
-                      <td valign="top">
-                        <a href="/may-giat-lg-fv1409s4m.html" class="p-c-name">
-                          <b style="display: block;font-size: 13px;margin: 4px 0 8px;">Máy giặt LG AI DD Inverter 9 kg
-                            FV1409S4M - Chính hãng</b>
-                        </a>
-                        <span style="font-size: 12px;">Số lượng: </span>
-                        <input class="txtnum js-buy-quantity js-quantity-change" value="1" size="5" type="number"
-                          style="width: 44px;text-align: center;">
-                      </td>
-                      <td width="100" valign="top">
-                        <input type="hidden" class="buy-price js-buy-price" value="7490000">
-                        <span class="total-item-price js-total-price" style="display: none;">7.490.000</span>
-                        <p class="js-show-buy-price"
-                          style="font-size: 13px;font-weight: 700;color: red;margin-top: 4px;">7.490.000 đ</p>
-                      </td>
-                    </tr>
-
+                    @endforeach
                   </tbody>
                 </table>
 
                 <div class="cart-total-content">
                   <div class="item-c">
                     <b class="txt">Tạm tính</b>
-                    <b class="price-c total-cart-price js-total-cart-price-temp" id="total_value">16.080.000 đ</b>
+                    <b class="price-c total-cart-price js-total-cart-price-temp" id="total_value">{{ number_format($total, 0, ',', '.') }} đ</b>
                   </div>
                   <div class="item-c">
-                    <b class="txt">Phí chuyển đổi</b>
+                    <b class="txt">Phí vận chuyển</b>
                     <b class="price-c js-onepay-service-fee" id="price-chuyen-doi">0 đ</b>
                   </div>
                   <div class="item-c item-c-total">
                     <b class="txt" style="font-size: 18px;">Tổng cộng</b>
-                    <span class="price-c js-total-cart-price" id="total_value_buy">16.080.000 đ</span>
+                    <span class="price-c js-total-cart-price" id="total_value_buy">{{ number_format($total, 0, ',', '.') }} đ</span>
                   </div>
                   <div class="item-c item-c-btn">
                     <button type="submit" id="submit-cart" class="btn btn-red float-right fw-500"
@@ -191,12 +171,6 @@
                     </button>
 
                     <input type="hidden" name="send_order" value="yes">
-                    <input type="hidden" id="js-total-before-fee-discount" value="16080000">
-                    <input type="hidden" id="js-discount-voucher" value="0">
-                    <input type="hidden" name="coupon_code" id="js-coupon-code" value="">
-                    <input type="hidden" id="js-discount-membership" value="0">
-                    <input type="hidden" name="shipping_fee" id="js-fee-shipping" value="0">
-                    <input type="hidden" name="cod_fee" id="js-fee-cod" value="0">
                   </div>
                 </div>
               </div>
@@ -204,9 +178,78 @@
           </div>
         </div>
       </form>
+      @else
+      <div class="empty-cart">
+        <i class="fa fa-shopping-cart"></i>
+        <h3>Giỏ hàng của bạn đang trống</h3>
+        <a href="/">Tiếp tục mua sắm</a>
+      </div>
+      @endif
     </section>
     <div class="clearfix" style="clear: both;"></div>
   </div>
   <div class="clear"></div>
 </div>
+
+<script>
+  $(document).ready(function() {
+    // Cập nhật số lượng
+    $(".update-cart").change(function (e) {
+        e.preventDefault();
+        var ele = $(this);
+        var id = ele.parents("tr").attr("data-id");
+        var quantity = ele.val();
+
+        if (quantity < 1) {
+            ele.val(1);
+            quantity = 1;
+        }
+
+        $.ajax({
+            url: '{{ route('cart.update') }}',
+            method: "POST",
+            data: {
+                _token: '{{ csrf_token() }}', 
+                id: id, 
+                quantity: quantity
+            },
+            success: function (response) {
+                if(response.status === 'success') {
+                  ele.parents("tr").find(".js-show-buy-price").text(response.item_total);
+                  $("#total_value").text(response.total);
+                  $("#total_value_buy").text(response.total);
+                }
+            }
+        });
+    });
+
+    // Xóa sản phẩm
+    $(".delete-product").click(function (e) {
+        e.preventDefault();
+        var ele = $(this);
+        if(confirm("Bạn có chắc muốn xóa sản phẩm này?")) {
+            $.ajax({
+                url: '{{ route('cart.remove') }}',
+                method: "POST",
+                data: {
+                    _token: '{{ csrf_token() }}', 
+                    id: ele.parents("tr").attr("data-id")
+                },
+                success: function (response) {
+                    if(response.status === 'success') {
+                      ele.parents("tr").remove();
+                      $("#total_value").text(response.total);
+                      $("#total_value_buy").text(response.total);
+                      $(".title-cart-pro span").text(response.cart_count);
+                      
+                      if(response.cart_count == 0) {
+                        location.reload(); // Tải lại để hiện giao diện giỏ hàng trống
+                      }
+                    }
+                }
+            });
+        }
+    });
+  });
+</script>
 @endsection

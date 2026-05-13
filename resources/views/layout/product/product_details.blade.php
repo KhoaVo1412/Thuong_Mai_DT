@@ -271,11 +271,15 @@ $metaDescription = $product_dt->desc;
 
           <div class="clear">Số lượng:</div>
           <div class="clear space10px in">
-            <input type="number" id="s_quantity" class="js-pro-buy-quantity" min="0" value="1">
+            <input type="number" id="s_quantity" class="js-pro-buy-quantity" min="1" value="1">
 
-            <a href="" class="btn-buy txt_center cor5px" onclick="">
+            <a href="javascript:;" class="btn-buy txt_center cor5px add-to-cart" data-id="{{ $product_dt->id }}">
               <i class="fas fa-cart-plus"></i>
               <span class="txt_15">Thêm Vào Giỏ Hàng</span>
+            </a>
+            <a href="javascript:;" class="btn-buy txt_center cor5px buy-now" data-id="{{ $product_dt->id }}" style="background: #ff9800; border-color: #ff9800;">
+              <i class="fas fa-shopping-bag"></i>
+              <span class="txt_15">Mua Ngay</span>
             </a>
           </div>
           <strong>Thanh toán khi nhận hàng.</strong><br><br>
@@ -602,12 +606,16 @@ $metaDescription = $product_dt->desc;
           <div class="buy-group">
             <div class="clear space10px in" style="padding: 10px 0;text-align: center;">
               <p style="margin-top: 0;">
-                Số lượng: <input type="number" id="s_quantity_2" class="js-pro-buy-quantity" value="1">
+                Số lượng: <input type="number" id="s_quantity_2" class="js-pro-buy-quantity" min="1" value="1">
               </p>
 
-              <a href="javascript:;" class="btn-buy txt_center cor5px" onclick="">
+              <a href="javascript:;" class="btn-buy txt_center cor5px add-to-cart" data-id="{{ $product_dt->id }}">
                 <i class="fas fa-cart-plus"></i>
                 <span class="txt_15">Thêm Vào Giỏ Hàng</span>
+              </a>
+              <a href="javascript:;" class="btn-buy txt_center cor5px buy-now" data-id="{{ $product_dt->id }}" style="background: #ff9800; border-color: #ff9800; display: block; margin: 10px auto; width: fit-content; padding: 10px 20px;">
+                <i class="fas fa-shopping-bag"></i>
+                <span class="txt_15">Mua Ngay</span>
               </a>
             </div>
             <div style="text-align: center;margin-top: 10px;">
@@ -799,6 +807,48 @@ $metaDescription = $product_dt->desc;
         const rating = this.previousElementSibling.value;
         // alert(`Bạn đã chọn ${rating} sao!`);
       });
+    });
+  });
+</script>
+
+<script>
+  $(document).ready(function() {
+    $('.add-to-cart, .buy-now').on('click', function(e) {
+      e.preventDefault();
+      let productId = $(this).data('id');
+      let quantity = $(this).siblings().find('.js-pro-buy-quantity').val() || $('.js-pro-buy-quantity').val();
+      let isBuyNow = $(this).hasClass('buy-now');
+
+      $.ajax({
+        url: '{{ route('cart.add') }}',
+        method: 'POST',
+        data: {
+          _token: '{{ csrf_token() }}',
+          product_id: productId,
+          quantity: quantity
+        },
+        success: function(response) {
+          if (response.status === 'success') {
+            if (isBuyNow) {
+              window.location.href = '{{ route('cart') }}';
+            } else {
+              alert(response.message);
+              // Update cart count if there's a counter in header
+              if ($('#count_shopping_cart_store').length) {
+                $('#count_shopping_cart_store').text(response.cart_count);
+              }
+            }
+          }
+        },
+        error: function(xhr) {
+          alert('Đã có lỗi xảy ra, vui lòng thử lại.');
+        }
+      });
+    });
+
+    // Sync quantity inputs
+    $('.js-pro-buy-quantity').on('change input', function() {
+      $('.js-pro-buy-quantity').val($(this).val());
     });
   });
 </script>
